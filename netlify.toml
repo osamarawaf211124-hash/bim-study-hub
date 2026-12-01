@@ -1,4 +1,15 @@
 [build]
   publish = "."
+
 [functions]
   directory = "netlify/functions"
+
+[[redirects]]
+  from = "/api/visit"
+  to = "/.netlify/functions/visit"
+  status = 200
+
+[[redirects]]
+  from = "/api/comments"
+  to = "/.netlify/functions/comments"
+  status = 200
