@@ -115,17 +115,10 @@ ul.src{padding-inline-start:20px}
 <p class="stats"><span class="pill" id="visits">…</span><span class="count">عدد الزوار</span><a class="lang" href="/en/" dir="ltr">English</a></p>
 
 <nav id="tabs" aria-label="أقسام الصفحة">
-  <a href="#roadmap">الخطة</a><a href="#learn">الشرح</a><a href="#cards">فلاش كاردز</a><a href="#quiz">اختبار</a><a href="#fix">حل المشاكل</a><a href="#decks">البرزنتيشنز</a><a href="#feedback">آراء وتعليقات</a>
+  <a href="#learn">الشرح</a><a href="#cards">فلاش كاردز</a><a href="#quiz">اختبار</a><a href="#fix">حل المشاكل</a><a href="#decks">البرزنتيشنز</a><a href="#feedback">آراء وتعليقات</a>
 </nav>
 
 <main>
-<section class="panel" id="p-roadmap" hidden>
-  <h2>خطة 90 يوم</h2>
-  <p class="lead">من مقالة The BIM Engineers عن بداية مسار BIM. علّم على اللي خلصته وتقدمك بيتحفظ في متصفحك.</p>
-  <div class="card"><strong id="pct">0%</strong> <span class="count" id="pctn"></span><div class="bar"><i id="barfill"></i></div></div>
-  <div id="months"></div>
-</section>
-
 <section class="panel" id="p-learn" hidden>
   <h2>الشرح المبسط</h2>
   <p class="lead">اضغط على أي موضوع. كل واحد فيه المعنى، مثال، ونقطة تنتبه لها.</p>
@@ -194,9 +187,9 @@ const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- tabs ---------- */
-const TABS=['roadmap','learn','cards','quiz','fix','decks','feedback'];
+const TABS=['learn','cards','quiz','fix','decks','feedback'];
 function show(){
-  let h=(location.hash||'').slice(1); if(!TABS.includes(h)) h='roadmap';
+  let h=(location.hash||'').slice(1); if(!TABS.includes(h)) h='learn';
   TABS.forEach(t=>{$('#p-'+t).hidden=t!==h});
   document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+h));
 }
@@ -240,7 +233,6 @@ function renderPlan(){
   $('#pct').textContent=p+'%'; $('#pctn').textContent=`${n} من ${total} خطوات`; $('#barfill').style.width=p+'%';
   document.querySelectorAll('#months input').forEach(c=>c.onchange=()=>{done[c.dataset.id]=c.checked;store.set('bim-plan',done);renderPlan()});
 }
-renderPlan();
 
 /* ---------- topics ---------- */
 const TOPICS=[
