@@ -1,6 +1,483 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BIM Study Hub</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap">
-</head><body><div id="root"></div><script type="module" src="/main.jsx"></script></body></html>
+<style>
+/* Layout: sticky tab bar over one reading column; each tab swaps a panel. Navy and teal taken from the course decks. */
+:root{
+  --bg:#F3F6FA; --surface:#FFFFFF; --ink:#1E2F44; --muted:#4A5A6E; --line:#D2DCE7;
+  --navy:#2C4766; --teal:#1F7F86; --teal-soft:#E2F0F3; --amber:#B7791F; --amber-soft:#FFF4DC;
+  --ok:#2F7D4F; --ok-soft:#E3F3E9; --bad:#B23B3B; --bad-soft:#FBE8E8;
+  --font:'Cairo','Segoe UI',Tahoma,Arial,sans-serif; --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121C2A; --surface:#1B2A3D; --ink:#E7EEF6; --muted:#A9B8C9; --line:#2F4259;
+  --navy:#8FB1D6; --teal:#5CC3C8; --teal-soft:#183A44; --amber:#FFB84D; --amber-soft:#3A2F17;
+  --ok:#6FCF97; --ok-soft:#173526; --bad:#F08A8A; --bad-soft:#3E1F22; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121C2A; --surface:#1B2A3D; --ink:#E7EEF6; --muted:#A9B8C9; --line:#2F4259;
+  --navy:#8FB1D6; --teal:#5CC3C8; --teal-soft:#183A44; --amber:#FFB84D; --amber-soft:#3A2F17;
+  --ok:#6FCF97; --ok-soft:#173526; --bad:#F08A8A; --bad-soft:#3E1F22; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.75;
+  padding-block:0 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:920px;margin:0 auto}
+header{padding-block:28px 12px}
+header .eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.08em;color:var(--teal);margin:0}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.25;margin:4px 0 6px;color:var(--navy);font-weight:800;text-wrap:balance}
+header p.sub{margin:0;color:var(--muted);max-width:62ch}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding-block:10px;border-bottom:1px solid var(--line);
+  display:flex;gap:6px;overflow-x:auto;margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
+nav a{flex:none;text-decoration:none;color:var(--muted);padding:6px 14px;border-radius:999px;font-weight:600;font-size:15px;border:1px solid transparent}
+nav a[aria-current="true"]{background:var(--navy);color:var(--bg)}
+nav a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+section.panel{padding-top:24px}
+h2{font-size:26px;margin:0 0 4px;color:var(--navy);font-weight:800}
+.lead{color:var(--muted);margin:0 0 20px;max-width:64ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.term{font-family:var(--mono);font-size:13px;color:var(--teal);letter-spacing:.04em}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.grid>*{min-width:0}
+/* roadmap */
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:var(--teal);width:0;transition:width .3s}
+.month{margin-top:18px}
+.month h3{margin:0 0 6px;font-size:20px;color:var(--navy)}
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer}
+.check input{width:22px;height:22px;margin-top:5px;accent-color:var(--teal);flex:none}
+.check span{flex:1}
+.check input:checked+span{color:var(--muted);text-decoration:line-through}
+.check .ref{font-size:13px;color:var(--teal);text-decoration:none}
+/* learn */
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+summary{cursor:pointer;padding:14px 18px;font-weight:800;font-size:18px;color:var(--navy);list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-family:var(--mono);color:var(--teal);font-size:22px}
+details[open] summary::after{content:"–"}
+details .body{padding:0 18px 16px}
+details .body p{margin:.4em 0}
+.tip{background:var(--teal-soft);border-radius:10px;padding:10px 14px;margin:10px 0}
+.warn{background:var(--amber-soft);border-radius:10px;padding:10px 14px;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--navy);background:var(--teal-soft)}
+.scroll{overflow-x:auto}
+code,.mono{font-family:var(--mono);font-size:.9em}
+/* flashcards */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+button,.btn{font:inherit;font-weight:600;font-size:15px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+button.primary{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+button[aria-pressed="true"]{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
+.flash{min-height:220px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;cursor:pointer;padding:28px 22px;width:100%;font:inherit;color:inherit}
+.flash .q{font-size:24px;font-weight:800;color:var(--navy);text-wrap:balance}
+.flash .a{font-size:19px}
+.flash .hint{font-size:14px;color:var(--muted)}
+.count{color:var(--muted);font-size:15px}
+/* quiz */
+.opt{display:block;width:100%;text-align:start;margin-top:8px;padding:12px 14px;line-height:1.5}
+.opt.right{background:var(--ok-soft);border-color:var(--ok)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.why{margin-top:12px}
+.score{font-size:34px;font-weight:800;color:var(--navy)}
+/* decks */
+.deck{display:flex;flex-direction:column;gap:6px}
+.deck h3{margin:0;font-size:18px;color:var(--navy)}
+.deck .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+ul.src{padding-inline-start:20px}
+.note{font-size:14px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+
+.id{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:linear-gradient(135deg,var(--navy),var(--teal));color:#fff;width:fit-content;max-width:100%;margin-bottom:18px;box-shadow:0 4px 14px rgba(31,127,134,.25)}
+.id .mono{flex:none;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.7);display:grid;place-items:center;font-weight:800;font-size:20px;letter-spacing:.04em}
+.id b{display:block;font-size:18px;line-height:1.3}
+.id span{display:block;font-size:14px;opacity:.92;line-height:1.5}
+.id-wrap{display:flex}
+.id-wrap{justify-content:flex-start}
+
+.stats{display:flex;gap:10px;align-items:center;margin:0 0 18px}
+.stats .pill{background:var(--teal-soft);color:var(--teal);border-radius:999px;padding:4px 14px;font-weight:800;font-size:15px}
+.fb input,.fb textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);margin-bottom:10px}
+.fb textarea{min-height:100px;resize:vertical}
+.fb .hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+.cm{padding:12px 4px;border-top:1px solid var(--line)}
+.cm b{color:var(--navy)} .cm small{color:var(--muted);margin-inline-start:8px}
+.cm p{margin:.3em 0;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+<header>
+  <div class="id-wrap"><div class="id" dir="ltr"><div class="mono" aria-hidden="true">OH</div><div><b>Eng. Osama Hussein Abdelmaged</b><span>Senior Technical Office Engineer – Structural</span><span>Jeddah, Saudi Arabia</span></div></div></div>
+  <p class="eyebrow" dir="ltr">BIM · REVIT · NAVISWORKS</p>
+  <h1>مذاكرة BIM التفاعلية</h1>
+  <p class="sub">خطة 90 يوم، شرح مبسط لكل مفهوم، فلاش كاردز، اختبار، وحلول لمشاكل Clash Detective. كله مبني على البرزنتيشنز والمقالات اللي جمعناها.</p>
+</header>
+
+<p class="stats"><span class="pill" id="visits">…</span><span class="count">عدد الزوار</span></p>
+
+<nav id="tabs" aria-label="أقسام الصفحة">
+  <a href="#roadmap">الخطة</a><a href="#learn">الشرح</a><a href="#cards">فلاش كاردز</a><a href="#quiz">اختبار</a><a href="#fix">حل المشاكل</a><a href="#decks">البرزنتيشنز</a><a href="#feedback">آراء وتعليقات</a>
+</nav>
+
+<main>
+<section class="panel" id="p-roadmap" hidden>
+  <h2>خطة 90 يوم</h2>
+  <p class="lead">من مقالة The BIM Engineers عن بداية مسار BIM. علّم على اللي خلصته وتقدمك بيتحفظ في متصفحك.</p>
+  <div class="card"><strong id="pct">0%</strong> <span class="count" id="pctn"></span><div class="bar"><i id="barfill"></i></div></div>
+  <div id="months"></div>
+</section>
+
+<section class="panel" id="p-learn" hidden>
+  <h2>الشرح المبسط</h2>
+  <p class="lead">اضغط على أي موضوع. كل واحد فيه المعنى، مثال، ونقطة تنتبه لها.</p>
+  <div id="topics"></div>
+</section>
+
+<section class="panel" id="p-cards" hidden>
+  <h2>فلاش كاردز</h2>
+  <p class="lead">اقرأ السؤال، فكّر، واضغط على الكارت لتشوف الإجابة. علّم الكارت "عارفه" أو "أراجعه".</p>
+  <div class="toolbar">
+    <button id="fShuffle">ترتيب عشوائي</button>
+    <button id="fReview" aria-pressed="false">اللي أراجعه بس</button>
+    <button id="fReset">تصفير التقدم</button>
+    <span class="count" id="fCount"></span>
+  </div>
+  <button class="card flash" id="flash" aria-live="polite"></button>
+  <div class="toolbar" style="margin-top:12px">
+    <button id="fPrev">السابق</button>
+    <button id="fKnow" class="primary">عارفه</button>
+    <button id="fAgain">أراجعه</button>
+    <button id="fNext">التالي</button>
+  </div>
+</section>
+
+<section class="panel" id="p-quiz" hidden>
+  <h2>اختبر نفسك</h2>
+  <p class="lead">أسئلة اختيار من متعدد، والإجابة بتظهر فورًا مع الشرح.</p>
+  <div id="quizBox"></div>
+</section>
+
+<section class="panel" id="p-fix" hidden>
+  <h2>حل مشاكل Clash Detective</h2>
+  <p class="lead">ثلاث مشاكل شائعة من مقالات دعم Autodesk. قبل ما تلوم الموديل راجع نوع الاختبار والـ Tolerance وخيارات تبويب Select.</p>
+  <div class="grid" id="fixes"></div>
+  <p class="note" style="margin-top:14px">Autodesk ما بتشرح سبب تظليل الموديل كله. المقالة بس بتربطه بخيار Composite Object Clashing.</p>
+</section>
+
+<section class="panel" id="p-decks" hidden>
+  <h2>البرزنتيشنز</h2>
+  <p class="lead">كل ديك له نسخة عربي ونسخة إنجليزي. الروابط خاصة بحسابك.</p>
+  <div class="grid" id="deckList"></div>
+  <h2 style="margin-top:28px">المصادر</h2>
+  <ul class="src">
+    <li>The BIM Engineers: مقالة "How to Kickstart Your BIM Career" (20 نوفمبر 2026) وبوستات LOD وNWD vs NWF و7D BIM.</li>
+    <li>Autodesk Support: مقالات Point Cloud وComposite Object Clashing وHard Clash Not Detected.</li>
+    <li>ملفاتك: BIM Fundamentals PDF وRevit Collaborate وRevit Work Sharing ولقطات الشاشة.</li>
+  </ul>
+  <p class="note">سعر Navisworks Manage اللي ظهر في مقال خارجي تقريبي ومش رسمي، راجعه من Autodesk قبل ما تعتمد عليه.</p>
+</section>
+<section class="panel" id="p-feedback" hidden>
+  <h2>آراء وتعليقات</h2>
+  <p class="lead">شاركنا رأيك أو اقتراحك. الاسم اختياري. التعليقات بتظهر للكل، ومبنسجّلش عناوين IP.</p>
+  <form class="card fb" id="fbForm">
+    <input id="fbName" maxlength="60" placeholder="الاسم (اختياري)" autocomplete="off">
+    <textarea id="fbText" maxlength="600" placeholder="اكتب رأيك هنا" required></textarea>
+    <input class="hp" id="fbWeb" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="primary" type="submit">إرسال</button> <span class="note" id="fbMsg" aria-live="polite"></span>
+  </form>
+  <div id="fbList" style="margin-top:14px"></div>
+</section>
+</main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- tabs ---------- */
+const TABS=['roadmap','learn','cards','quiz','fix','decks','feedback'];
+function show(){
+  let h=(location.hash||'').slice(1); if(!TABS.includes(h)) h='roadmap';
+  TABS.forEach(t=>{$('#p-'+t).hidden=t!==h});
+  document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+h));
+}
+addEventListener('hashchange',show); show();
+
+/* ---------- roadmap ---------- */
+const PLAN=[
+ {m:'الشهر 1: ابني الأساس',items:[
+  ['افهم مفاهيم BIM الأساسية وليه ISO 19650 مهم','learn'],
+  ['اتعلم أساسيات Revit وإعداد المشروع والـ standards','decks'],
+  ['اعمل موديل صغير واحد (معماري أو إنشائي أو MEP)',''],
+ ]},
+ {m:'الشهر 2: افهم التنسيق',items:[
+  ['اتعلم أساسيات Navisworks','decks'],
+  ['اجمع موديلات من تخصصات مختلفة في موديل واحد (Append / Merge)','learn'],
+  ['شغّل Clash Detection وافهم النتائج','fix'],
+  ['وثّق كام مشكلة تنسيق مع الحل المقترح لكل واحدة',''],
+ ]},
+ {m:'الشهر 3: فكّر زي محترف BIM',items:[
+  ['ذاكر أساسيات ISO 19650','learn'],
+  ['افهم CDE وسير عمل إدارة المعلومات','learn'],
+  ['حسّن الـ portfolio بأمثلة مشاريع عملية: نطاق المشروع، الأدوات، تحديات التنسيق، وإيه اللي اتعلمته',''],
+  ['ابدأ قدّم على وظائف BIM مناسبة',''],
+ ]},
+];
+const LINK={learn:['#learn','الشرح'],decks:['#decks','البرزنتيشنز'],fix:['#fix','حل المشاكل']};
+const done=store.get('bim-plan',{});
+function renderPlan(){
+  let total=0,n=0,html='';
+  PLAN.forEach((m,mi)=>{
+    html+=`<div class="month card"><h3>${m.m}</h3>`;
+    m.items.forEach((it,i)=>{
+      const id=mi+'-'+i; total++; if(done[id]) n++;
+      const l=it[1]?` <a class="ref" href="${LINK[it[1]][0]}">← ${LINK[it[1]][1]}</a>`:'';
+      html+=`<label class="check"><input type="checkbox" data-id="${id}" ${done[id]?'checked':''}><span>${it[0]}${l}</span></label>`;
+    });
+    html+='</div>';
+  });
+  $('#months').innerHTML=html;
+  const p=Math.round(n/total*100);
+  $('#pct').textContent=p+'%'; $('#pctn').textContent=`${n} من ${total} خطوات`; $('#barfill').style.width=p+'%';
+  document.querySelectorAll('#months input').forEach(c=>c.onchange=()=>{done[c.dataset.id]=c.checked;store.set('bim-plan',done);renderPlan()});
+}
+renderPlan();
+
+/* ---------- topics ---------- */
+const TOPICS=[
+ ['ما هو BIM؟','Building Information Modeling',
+  `<p>BIM مش برنامج. هو <b>موديل + عملية + معلومات</b>. الموديل ثلاثي الأبعاد، والعناصر فيه ذكية يعني كل جدار أو عمود عنده بيانات (مادة، أبعاد، كمية، تكلفة). والعملية هي طريقة الفريق في تبادل الموديلات والمعلومات.</p>
+   <div class="tip"><b>الفرق عن CAD:</b> في CAD بترسم خطوط، وفي BIM بتبني عناصر. تعديل واحد بيحدّث كل المناظر والجداول والكميات تلقائيًا.</div>
+   <p class="note">بوست The BIM Engineers بيقول إن BIM حوالي 80% تواصل و20% هندسة. ده رأيهم، بس بيوضح إن التنسيق بين الناس أهم من الأداة.</p>`],
+ ['LOD = LOG + LOI','Level of Development',
+  `<p><b>LOG</b> = Level of Geometry، يعني دقة الشكل والحجم والموقع. <b>LOI</b> = Level of Information، يعني البيانات المرتبطة بالعنصر. الاتنين مع بعض يكوّنوا <b>LOD</b>.</p>
+   <div class="scroll"><table><tr><th>LOD</th><th>المرحلة</th><th>العنصر بيبيّن إيه</th></tr>
+   <tr><td class="mono">100</td><td>Concept</td><td>كتلة أو رمز، أبعاد غير دقيقة</td></tr>
+   <tr><td class="mono">200</td><td>Design</td><td>هندسة تقريبية وعناصر رئيسية</td></tr>
+   <tr><td class="mono">300</td><td>Coordination</td><td>أبعاد وموقع وكمية دقيقة</td></tr>
+   <tr><td class="mono">350</td><td>Coordination</td><td>يضيف التوصيلات والتداخل مع الأنظمة الأخرى</td></tr>
+   <tr><td class="mono">400</td><td>Fabrication</td><td>تفاصيل كافية للتصنيع والتركيب</td></tr>
+   <tr><td class="mono">500</td><td>As-Built</td><td>موديل متحقق منه في الموقع</td></tr></table></div>
+   <div class="warn"><b>فخّان شائعان:</b> طلب LOD 400 لكل حاجة بيرفع تكلفة النمذجة بلا فايدة، وعدم تحديد LOD في العقد بيحوّل اجتماعات التنسيق لجدال. سطر واحد في الـ BEP بيحل الاتنين.</div>
+   <p class="note">LOIN (ISO 7817-1) هو المعيار الدولي الحديث: حدّد المعلومات المطلوبة لكل غرض بدل مستوى واحد للكل. أرقام المراحل هنا أمثلة شائعة وبتتغير حسب العقد.</p>`],
+ ['أبعاد BIM من 3D إلى 7D','4D · 5D · 6D · 7D',
+  `<ul><li><b>3D</b>: الشكل والتصور.</li><li><b>4D</b>: الزمن، بربط الجدول الزمني بالعناصر (محاكاة التنفيذ).</li><li><b>5D</b>: الكميات والتكلفة.</li><li><b>6D</b>: الاستدامة والطاقة.</li><li><b>7D</b>: إدارة المرافق والأصول بعد التسليم.</li></ul>
+   <p>7D بيشمل: معلومات المنشأ، إدارة الأصول، التشغيل والصيانة، إدارة المساحات، الطاقة، تكلفة دورة الحياة، وتعاون أصحاب المصلحة.</p>
+   <div class="warn">بعد 3D الترقيم اصطلاح مش معيار، وبعض المصادر تعرّف 6D بشكل مختلف. اتفقوا على المعنى في الـ BEP.</div>`],
+ ['QA مقابل QC','Quality Assurance / Control',
+  `<p><b>QA</b> وقائي: بتحط القواعد وسير العمل قبل ما الغلط يحصل (كتابة BEP، تدريب الفريق). <b>QC</b> تصحيحي: بتفحص الناتج بعد ما يتعمل (كشف التعارضات، فحص التسمية).</p>
+   <div class="tip"><b>تشبيه:</b> QA هو إجراءات الجودة المكتوبة قبل الصب، وQC هو فحص الخرسانة بعد الصب.</div>`],
+ ['طرق تنفيذ المشاريع','DBB · DB · IPD',
+  `<div class="scroll"><table><tr><th>الطريقة</th><th>انضمام المقاول</th><th>العقد</th><th>التعاون</th></tr>
+   <tr><td class="mono">DBB</td><td>بعد اكتمال التصميم</td><td>عقود منفصلة متتابعة</td><td>محدود</td></tr>
+   <tr><td class="mono">DB</td><td>مبكرًا (نفس الجهة)</td><td>عقد تصميم وبناء واحد</td><td>متوسط إلى عالٍ</td></tr>
+   <tr><td class="mono">IPD</td><td>من اليوم الأول</td><td>عقد واحد متعدد الأطراف</td><td>الأعلى</td></tr></table></div>
+   <p>القاعدة: كل ما انضم المقاول بدري وتشاركوا المعلومات والمخاطر، فايدة BIM بتزيد.</p>`],
+ ['ISO 19650 وCDE وBEP وEIR','Information management',
+  `<ul><li><b>ISO 19650</b>: إطار لإدارة المعلومات طول عمر الأصل.</li>
+   <li><b>EIR</b>: متطلبات المالك من المعلومات.</li>
+   <li><b>BEP</b>: خطة الفريق للتنفيذ ردًا على الـ EIR (من يعمل إيه، LOD، التسمية، التبادل).</li>
+   <li><b>CDE</b>: البيئة المشتركة اللي كل المعلومات بتتشارك فيها، مش إيميلات ومجلدات متفرقة. حالاتها: Work in Progress ← Shared ← Published ← Archive.</li></ul>
+   <div class="tip">ليه التسمية المنظمة وتتبع الـ revisions؟ عشان تمنع اللخبطة وتقلل الأخطاء في المشاريع الكبيرة.</div>`],
+ ['التنسيق وكشف التعارضات','Coordination · Clash Detection',
+  `<p>التنسيق بيمشي بالترتيب ده: <b>1) فحص بصري</b> (Navigation, Sectioning, Viewpoints)، <b>2) تحقق من البيانات</b> (Selection Sets, Find Items, Properties)، <b>3) كشف التعارضات</b> بـ Clash Detective.</p>
+   <p>المنسق (BIM Coordinator) بيجمع موديلات التخصصات (federated model)، يلاقي التعارض، يفهم <em>ليه حصل</em> ومين المتأثر، ويقترح حلول في اجتماع التنسيق.</p>`],
+ ['أنواع الـ Clash','Hard · Conservative · Clearance · Duplicates',
+  `<ul><li><b>Hard</b>: تقاطع فعلي بين عنصرين. بيكتشف بس لما المثلثات اللي بتكوّن العناصر تتقاطع.</li>
+   <li><b>Hard (Conservative)</b>: أدق، بيلقط تداخلات ممكن Hard العادي يفوتها.</li>
+   <li><b>Clearance</b>: مسافة أمان مطلوبة بين العناصر (Soft Clash).</li>
+   <li><b>Duplicates</b>: عناصر مكررة في نفس المكان.</li></ul>
+   <p><b>Tolerance</b> بيحدد حجم التداخل اللي يتجاهله الاختبار.</p>`],
+ ['NWD وNWF وNWC','Navisworks files',
+  `<div class="scroll"><table><tr><th></th><th>NWD</th><th>NWF</th></tr>
+   <tr><td>الفكرة</td><td>نسخة كاملة مقفولة من المشروع</td><td>فهرس خفيف بيشاور على الملفات الأصلية</td></tr>
+   <tr><td>الحجم</td><td>كبير</td><td>صغير</td></tr>
+   <tr><td>التحديث</td><td>ثابت، ما بيتحدّثش</td><td>بيتحدّث مع الملفات الأصلية</td></tr>
+   <tr><td>الاستخدام</td><td>مراجعة نهائية ومشاركة</td><td>تنسيق مستمر</td></tr>
+   <tr><td>الفتح</td><td>يفتح في Freedom المجاني</td><td>محتاج كل الملفات المرجعية</td></tr></table></div>
+   <div class="warn">اختيار الصيغة الغلط معناه روابط مكسورة أو موديلات ناقصة أو بيانات قديمة في اجتماع التنسيق.</div>
+   <p><b>NWC</b> ملف cache بيتولّد من الملف الأصلي (Revit أو DWG مثلًا) لما Navisworks يفتحه، وبيتحفظ جنب الملف. وبيتولّد من جديد لما الأصل يتغيّر.</p>
+   <div class="warn"><b>ثابت مقابل ديناميكي:</b> NWD ثابت، وNWF وNWC مرتبطين بالأصل. لو الـ federated model ما اتحدّثش قبل الاختبار، الـ false positives بتتراكم ومشاكل حقيقية بتعدّي. حدّث الموديل قبل أي Clash test.</div>
+   <p class="note">الملاحظة دي جاية من تعليقات ممارسين على بوست The BIM Engineers، مش من وثائق Autodesk.</p>`],
+ ['Freedom مقابل Manage','Navisworks editions',
+  `<p><b>Freedom</b> مجاني، قراءة فقط، بيفتح NWD وDWF وRCP. <b>Manage</b> هو الوحيد اللي فيه Clash Detective. يعني المنسق يحتاج Manage، وباقي الفريق يكفيه Freedom للمراجعة.</p>
+   <p>راجع التراخيص في كل مرحلة مشروع، لأن احتياج المنسق بيزيد لما موديلات المقاولين الفرعيين توصل.</p>`],
+ ['الـ LOI ممكن يضيع عند التصدير','Native tools → Navisworks',
+  `<p>لو عندك متطلبات LOI، ما تفترضش إنها هتوصل Navisworks. لما تصدّر من أداة أصلية (مثلًا Civil 3D) لملف DWG "غبي" لـ AutoCAD، البيانات ممكن تضيع، وأحيانًا بسبب الـ <b>proxy objects</b>. وممارسين بيقولوا إن النتيجة بتختلف حتى بين إصدارات السنين.</p>
+   <div class="tip"><b>عملياً:</b> بعد أي تصدير افتح الموديل في Navisworks وشوف Properties لعيّنة عناصر وقارنها بالأصل، وحدّد في الـ BEP صيغة التصدير وإصدار البرنامج.</div>
+   <p class="note">ده من خبرة ممارسين في تعليقات على بوست، مش من وثيقة Autodesk. اتأكد على ملفاتك الفعلية.</p>`],
+ ['منتجات Navisworks','Manage · Simulate · Freedom',
+  `<div class="scroll"><table><tr><th>المنتج</th><th>بيعمل إيه</th></tr>
+   <tr><td class="mono">Freedom</td><td>مجاني، قراءة فقط، مراجعة أصحاب المصلحة</td></tr>
+   <tr><td class="mono">Simulate</td><td>دمج موديلات وجدولة 4D، بدون Clash Detective</td></tr>
+   <tr><td class="mono">Manage</td><td>كل ده مع Clash Detective للتنسيق</td></tr></table></div>
+   <div class="tip">التنسيق الفعلي مكانه Manage، لأن إعدادات اختبارات الـ Clash بتتحفظ مع الملف.</div>`],
+ ['Revit Work Sharing','Central · Local · Worksets',
+  `<ul><li><b>Central</b>: الملف الرئيسي المشترك.</li><li><b>Local</b>: نسختك الشخصية اللي بتشتغل عليها.</li><li><b>Worksets</b>: تقسيم الموديل لأجزاء بتتملّك.</li><li><b>Sync</b>: Synchronize with Central لحفظ شغلك وسحب شغل غيرك.</li><li><b>Relinquish</b>: تفك ملكية العناصر بعد ما تخلص.</li><li><b>Editing Requests</b>: طلب تعديل عنصر مملوك لشخص تاني.</li></ul>
+   <div class="tip">اكتب تعليق مع كل Sync. لو حصلت مشكلة، Show History بيوريك مين زامن ومتى.</div>
+   <p>Restore Backup أداة إنقاذ مش للاستخدام اليومي، ورجوعها بيأثر على الفريق كله.</p>`],
+ ['Workflow التنسيق خطوة بخطوة','من الموديل لحد Zero Clash',
+  `<ul><li><b>1.</b> ابنِ الموديل المعماري واربط الإنشائي وMEP والكهرباء.</li><li><b>2.</b> Visual Inspection الأول: موديل في مكان غلط أو ناقص.</li><li><b>3.</b> اختبارات Hard وClearance من الـ Clash Matrix.</li><li><b>4.</b> صدّر XML واحتفظ باسم الاختبار وإحداثيات x,y,z.</li><li><b>5.</b> Dynamo يحط عائلة CLASH POINT في Revit.</li><li><b>6.</b> عدّل في Revit، صدّر NWC جديد، Refresh وRe-run.</li><li><b>7.</b> كرر لحد Zero Clash.</li></ul>
+   <div class="tip">استخدم Append مش Merge في التنسيق، عشان الموديل المجمّع يفضل قابل للتحديث.</div>`],
+ ['Hard وClearance وTolerance','أنواع الاختبار والتسامح',
+  `<ul><li><b>Hard</b>: تقاطع فعلي. <b>Hard (Conservative)</b>: خوارزمية أحرص تلقط التقاطعات الصغيرة جدًا.</li><li><b>Clearance</b>: مسافة خلوص لازم تتحقق (Soft clash).</li><li><b>Duplicates</b>: عناصر مكررة في نفس المكان.</li><li><b>Tolerance</b> في Hard: التقاطع الأصغر من القيمة بيتتجاهل. وفي Clearance: هي المسافة المطلوبة.</li><li>الـ Soft clash محتاج قاعدة مسافة قبل ما تشغّل الاختبار، وإلا محدش هيشوفه.</li><li>القيمة الافتراضية في الصورة 0.001 m، وكود Codigem استخدم 50 mm مع Clearance.</li></ul>
+   <div class="tip">أرقام الماتركس (5، -5.2، 5H، -5HC) هي Tolerance. معنى H وC افتراض مني: Hard وClearance.</div>`],
+ ['فلترة الـ Clashes أثناء المراجعة','None · Exclusive · Inclusive',
+  `<ul><li><b>None</b>: كل الـ Clashes.</li><li><b>Exclusive</b>: بس لما العنصرين الاتنين محددين.</li><li><b>Inclusive</b>: لما عنصر واحد على الأقل محدد.</li><li><b>Dim Other / Hide Other</b> يعزلوا الزوج المتعارض. <b>Focus on Clash</b> يعمل Zoom عليه.</li></ul>
+   <div class="tip">اختار الأعمدة واستخدم Inclusive عشان تشوف كل Clash له علاقة بيهم.</div>`],
+ ['CLASH POINT وDynamo وطرق إيجاد الكلاش','Revit ↔ Navisworks',
+  `<ul><li>عائلة <b>CLASH POINT 400</b> (Generic Model، كرة نصف قطرها 400) فيها parameters: test وsolved وactive (=not solved) وname of clash.</li><li>Dynamo بيقرأ ملف Excel فيه اسم الاختبار وx,y,z وبيحط العائلة عند كل Clash.</li><li>جدول Generic Model Schedule بيوريك solved وactive لكل Clash.</li><li>ثلاث طرق للوصول للعنصر: <b>Dynamo/clash point</b> وID (Select by ID) وSwitchBack.</li><li><b>Clash Navigator</b> (plugin في Revit): بيعرض الاختبارات والـ Clashes وبيعمل Clash Box عند النقطة. مبيعملش Clash Matrix.</li><li><b>Codigem</b>: هو اللي بيبني الـ Clash Matrix والاختبارات في Navisworks.</li></ul>`],
+ ['المسار الوظيفي','Modeler → Coordinator → Manager',
+  `<p>تبدأ <b>BIM Modeler</b> (تبني الموديل)، ثم <b>BIM Coordinator</b> (تنسق وتحل التعارضات)، ثم <b>BIM Manager</b> (يملك الـ BEP ويراقب الجودة)، ثم <b>BIM Director</b>.</p>
+   <p>مهارات ترفع قيمتك: Revit وNavisworks بعمق، تفكير التنسيق، معرفة التخصصات، فهم CDE، والتواصل. وكمان الأتمتة (Dynamo) والـ AI كأدوات مساعدة.</p>
+   <div class="tip">البورتفوليو الجيد بيوضّح تفكيرك: نطاق المشروع، الأدوات، تحديات التنسيق وحلها، وإيه اللي اتعلمته. مش بس صور حلوة.</div>`],
+];
+$('#topics').innerHTML=TOPICS.map((t,i)=>`<details ${i===0?'open':''}><summary><span>${t[0]} <span class="term" dir="ltr">${t[1]}</span></span></summary><div class="body">${t[2]}</div></details>`).join('');
+
+/* ---------- flashcards ---------- */
+const CARDS=[
+ ['BIM يعني إيه؟','موديل + عملية + معلومات، مش مجرد برنامج.'],
+ ['الفرق الأساسي بين CAD وBIM','CAD خطوط، BIM عناصر ذكية ببيانات، وتعديل واحد يحدّث كل المناظر والكميات.'],
+ ['LOG','Level of Geometry: دقة الشكل والحجم والموقع.'],
+ ['LOI','Level of Information: البيانات المرتبطة بالعنصر (مادة، أداء، مصنّع، تكلفة).'],
+ ['LOD 100 و200','Concept: كتلة أو رمز. Design: هندسة تقريبية وعناصر رئيسية.'],
+ ['LOD 300','Coordination: حجم وشكل وموقع وكمية دقيقة.'],
+ ['LOD 350','يضيف التوصيلات والتداخل مع الأنظمة الأخرى. الأقرب لشغل المنسق.'],
+ ['LOD 400 و500','400 Fabrication: يكفي للتصنيع والتركيب. 500 As-Built: متحقق منه في الموقع.'],
+ ['ليه طلب LOD 400 لكل حاجة غلط؟','بيرفع تكلفة النمذجة كتير بدون فايدة. اطلب المستوى اللي الغرض محتاجه.'],
+ ['LOIN','Level of Information Need (ISO 7817-1): حدّد المعلومات المطلوبة لكل غرض ومرحلة.'],
+ ['4D و5D','4D يضيف الزمن (ربط الجدول). 5D يضيف الكميات والتكلفة.'],
+ ['7D BIM','إدارة المرافق والأصول بعد التسليم: تشغيل وصيانة ومساحات وطاقة وتكلفة دورة الحياة.'],
+ ['QA مقابل QC','QA وقائي (قواعد وخطوات قبل الغلط). QC تصحيحي (فحص الناتج بعد الغلط).'],
+ ['EIR','متطلبات المالك من المعلومات.'],
+ ['BEP','خطة تنفيذ BIM: الفريق بيرد على الـ EIR (أدوار، LOD، تسمية، تبادل).'],
+ ['CDE','البيئة المشتركة للمعلومات. حالاتها: Work in Progress، Shared، Published، Archive.'],
+ ['ISO 19650','إطار إدارة المعلومات طول دورة حياة الأصل.'],
+ ['DBB مقابل DB مقابل IPD','DBB متتابع ومحدود التعاون. DB جهة واحدة للتصميم والتنفيذ. IPD اتفاق واحد متعدد الأطراف بأعلى تعاون.'],
+ ['ترتيب خطوات التنسيق','فحص بصري، ثم تحقق من البيانات، ثم Clash Detection.'],
+ ['Hard Clash','تقاطع فعلي بين عنصرين. بيكتشف بس لما المثلثات تتقاطع.'],
+ ['Hard (Conservative)','نوع أدق بيلقط تداخلات Hard العادي ممكن يفوتها.'],
+ ['Clearance (Soft Clash)','مسافة أمان مطلوبة بين العناصر.'],
+ ['Tolerance','حجم التداخل اللي يتجاهله اختبار التعارض.'],
+ ['NWD','نسخة كاملة مقفولة، حجمها كبير، تفتح في Freedom. للمراجعة النهائية.'],
+ ['NWF','فهرس خفيف بيشاور على الملفات الأصلية، بيتحدّث معاها. للتنسيق المستمر.'],
+ ['Freedom','Navisworks مجاني، قراءة فقط، بيفتح NWD وDWF وRCP.'],
+ ['مين الإصدار اللي فيه Clash Detective؟','Manage فقط.'],
+ ['Central وLocal','Central هو الملف المشترك الرئيسي. Local هو نسختك اللي بتشتغل عليها.'],
+ ['Sync وRelinquish','Sync يحفظ شغلك ويسحب شغل غيرك. Relinquish يفك ملكية العناصر.'],
+ ['Worksets','تقسيم الموديل لأجزاء، كل جزء له مالك أثناء التعديل.'],
+ ['Restore Backup','أداة إنقاذ للأخطاء الكبيرة، مش يومية، ورجوعها يأثر على الفريق كله.'],
+ ['مشكلة: Point Cloud مفيهوش clashes','غيّر النوع لـ Clearance بـ Tolerance أكبر من صفر، أو Hard بـ Tolerance سالب.'],
+ ['مشكلة: الموديل كله اتظلل في النتائج','تبويب Select: شيل Composite Object Clashing وشغّل تاني.'],
+ ['مشكلة: Hard clash مش ظاهر','جرّب Hard (Conservative) وراجع قيمة الـ Tolerance.'],
+ ['NWC','ملف cache بيتولّد من الملف الأصلي عند الفتح، وبيتحدّث لما الأصل يتغيّر.'],
+ ['ليه الـ federated model لازم يتحدّث قبل الـ Clash؟','لأن موديل قديم بيطلّع false positives ومشاكل حقيقية بتعدّي.'],
+ ['LOI ممكن يضيع إمتى؟','عند التصدير من أداة أصلية لـ DWG بسيط (proxy objects مثلًا). افحص Properties في Navisworks بعد التصدير.'],
+ ['Simulate مقابل Manage','Simulate فيه دمج وجدولة 4D بدون Clash Detective. Manage فيه Clash Detective.'],
+ ['مسار BIM الوظيفي','Modeler ← Coordinator ← Manager ← Director.'],
+ ['Hard مقابل Clearance','Hard تقاطع فعلي. Clearance مسافة خلوص ناقصة بدون تلامس.'],
+ ['Tolerance في Hard؟','التقاطعات الأصغر من القيمة بتتجاهل.'],
+ ['Tolerance في Clearance؟','هي المسافة المطلوبة بين العنصرين.'],
+ ['Append مقابل Merge للتنسيق','Append: الملف يفضل مرتبط وقابل للتحديث. Merge: لتثبيت موديل نهائي، والتعديلات ما بتظهرش.'],
+ ['ترتيب الـ Workflow','Visual Inspection ← اختبارات ← XML ← Dynamo ← تعديل في Revit ← NWC جديد ← Re-run ← Zero Clash.'],
+ ['إيه اللي بنحتفظ بيه من الـ XML؟','اسم الاختبار والإحداثيات x,y,z لنقطة الـ Clash.'],
+ ['solved وactive','active = not solved. لما تعلّم solved، active بتبقى No.'],
+ ['Exclusive مقابل Inclusive','Exclusive: العنصران محددان. Inclusive: عنصر واحد على الأقل محدد.'],
+ ['هل Clash Navigator بيعمل Clash Matrix؟','لا. هو بيراجع الـ Clashes في Revit. الـ Matrix من Codigem.'],
+];
+let order=CARDS.map((_,i)=>i), pos=0, flipped=false, reviewOnly=false;
+const known=store.get('bim-known',{});
+function visible(){return reviewOnly?order.filter(i=>!known[i]):order}
+function drawCard(){
+  const list=visible(); const el=$('#flash');
+  if(!list.length){el.innerHTML='<span class="q">خلصت كل الكروت</span><span class="hint">ارجع للتصفير أو اقفل فلتر المراجعة.</span>';$('#fCount').textContent='';return}
+  if(pos>=list.length)pos=0; if(pos<0)pos=list.length-1;
+  const i=list[pos], c=CARDS[i];
+  el.innerHTML=flipped?`<span class="a">${c[1]}</span><span class="hint">اضغط للرجوع للسؤال</span>`:`<span class="q">${c[0]}</span><span class="hint">اضغط لتشوف الإجابة</span>`;
+  const k=Object.values(known).filter(Boolean).length;
+  $('#fCount').textContent=`كارت ${pos+1} من ${list.length} · عارف ${k} من ${CARDS.length}`;
+}
+function go(d){pos+=d;flipped=false;drawCard()}
+$('#flash').onclick=()=>{flipped=!flipped;drawCard()};
+$('#fNext').onclick=()=>go(1); $('#fPrev').onclick=()=>go(-1);
+$('#fKnow').onclick=()=>{const l=visible();if(!l.length)return;known[l[pos]]=true;store.set('bim-known',known);flipped=false;if(reviewOnly&&pos>=visible().length)pos=0;else if(!reviewOnly)pos++;drawCard()};
+$('#fAgain').onclick=()=>{const l=visible();if(!l.length)return;known[l[pos]]=false;store.set('bim-known',known);go(1)};
+$('#fShuffle').onclick=()=>{for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}pos=0;flipped=false;drawCard()};
+$('#fReview').onclick=e=>{reviewOnly=!reviewOnly;e.currentTarget.setAttribute('aria-pressed',reviewOnly);pos=0;flipped=false;drawCard()};
+$('#fReset').onclick=()=>{Object.keys(known).forEach(k=>delete known[k]);store.set('bim-known',known);pos=0;flipped=false;drawCard()};
+drawCard();
+
+/* ---------- quiz ---------- */
+const QZ=[
+ ['إيه اللي بيكوّن LOD؟',['LOG + LOI','CAD + BIM','BEP + EIR','4D + 5D'],0,'LOD هو دمج دقة الهندسة (LOG) والمعلومات (LOI).'],
+ ['أنسب LOD لشغل التنسيق وكشف التعارضات تقريبًا؟',['100','200','350','500'],2,'LOD 350 فيه التوصيلات والتداخل مع الأنظمة، وده اللي بيأثر على التعارضات.'],
+ ['4D بيضيف للموديل إيه؟',['التكلفة','الزمن (الجدول)','الاستدامة','الصيانة'],1,'4D بيربط الجدول الزمني بالعناصر. التكلفة هي 5D.'],
+ ['اللي بيمنع الخطأ قبل حدوثه هو:',['QC','QA','Clash Detection','As-Built'],1,'QA عملية وقائية، وQC بتكشف الخطأ بعد حدوثه.'],
+ ['مين بيحدد متطلبات المعلومات من وجهة نظر المالك؟',['BEP','CDE','EIR','LOD'],2,'EIR هي متطلبات المالك، والـ BEP هو رد الفريق عليها.'],
+ ['أعلى درجة تعاون بين طرق التنفيذ:',['DBB','DB','IPD','كلهم زي بعض'],2,'IPD اتفاق واحد متعدد الأطراف مع مشاركة المخاطر والمكافآت.'],
+ ['ترتيب خطوات التنسيق الصحيح:',['Clash ثم فحص بصري ثم بيانات','فحص بصري ثم بيانات ثم Clash','بيانات ثم Clash ثم فحص','Clash فقط'],1,'تبدأ بالنظر، وتتحقق من البيانات، وبعدين تشغّل الـ Clash.'],
+ ['نوع Clash المناسب لمسافة أمان بين الأنابيب؟',['Hard','Clearance','Duplicates','Hard (Conservative)'],1,'Clearance بيراقب المسافة المطلوبة حتى لو العناصر ما اتقاطعتش.'],
+ ['ملف Navisworks الخفيف اللي بيشاور على الملفات الأصلية؟',['NWD','NWF','RCP','DWF'],1,'NWF فهرس يتحدّث مع الأصل. NWD نسخة كاملة ثابتة.'],
+ ['أي إصدار فيه Clash Detective؟',['Freedom','Manage','الاتنين','ولا واحد'],1,'Manage هو الوحيد. Freedom للقراءة فقط.'],
+ ['Hard clash موجود بس مش ظاهر في النتائج. جرّب إيه؟',['Hard (Conservative) وراجع Tolerance','امسح الموديل','قلل LOD لـ 100','Duplicates'],0,'Hard العادي بيعتمد على تقاطع المثلثات، والـ Conservative بيلقط حالات أكتر.'],
+ ['النتيجة بتظلل الموديل كله بدل العنصر. إيه الخيار المتهم؟',['Tolerance','Composite Object Clashing','Clearance','Duplicates'],1,'من تبويب Select، شيل Composite Object Clashing وشغّل تاني.'],
+ ['Point cloud مفيهوش clashes. الحل المقترح من Autodesk؟',['Hard بـ Tolerance صفر','Clearance بـ Tolerance أكبر من صفر','مسح الـ RCP','تحويله لـ NWD'],1,'أو Hard بـ Tolerance سالب. الإعدادات الافتراضية مش مناسبة للـ point cloud.'],
+ ['في Work Sharing، Sync بيعمل إيه؟',['بيمسح Central','بيحفظ شغلك ويسحب شغل غيرك','بيفك ملكية كل العناصر فقط','بيحوّل الموديل لـ NWD'],1,'Synchronize with Central. وRelinquish هو اللي بيفك الملكية.'],
+ ['ليه نقول "من غير LOD في العقد اجتماعات التنسيق بتبقى جدال"؟',['عشان LOD ملوش علاقة بالتنسيق','عشان كل واحد بيفترض مستوى تفصيل مختلف','عشان LOD بيحدد السعر فقط','عشان Navisworks بيطلبه'],1,'تحديد LOD في الـ BEP بيوحّد التوقعات.'],
+ ['قبل تشغيل Clash test على federated model، أهم خطوة؟',['تحويله لـ Freedom','تحديثه بآخر نسخ الملفات الأصلية','رفع الـ LOD لـ 500','مسح الـ viewpoints'],1,'موديل ما اتحدّثش بيراكم false positives ويخلّي مشاكل حقيقية تعدّي.'],
+ ['التقاطعات الأصغر من قيمة الـ Tolerance بتتجاهل في أنهي نوع؟',['Hard','Clearance','Duplicates','Workflow'],0,'في Hard التسامح بيخفي التقاطعات الصغيرة. في Clearance هو المسافة المطلوبة.'],
+ ['أنهي دي أنسب لـ Soft clash؟',['Hard','Clearance','Duplicates','Merge'],1,'Clearance بيفحص المسافة المطلوبة بين العناصر.'],
+ ['ليه نستخدم Append في التنسيق؟',['عشان أسرع في الطباعة','الملف يفضل مرتبط فنقدر نحدّثه','عشان يحذف الـ LOI','عشان Merge مش موجود'],1,'Append بيحافظ على الموديل المجمّع قابل للتحديث. Merge لتثبيت موديل نهائي.'],
+ ['إيه اللي بنحتفظ بيه من XML قبل Dynamo؟',['اسم الاختبار وإحداثيات x,y,z','الـ LOD فقط','الـ viewpoints','أسماء المستخدمين'],0,'Dynamo بيستخدمهم لوضع عائلة CLASH POINT عند كل Clash.'],
+ ['في Inclusive، إيه اللي بيظهر؟',['كل الـ Clashes','Clashes فيها عنصر واحد على الأقل محدد','Clashes فيها العنصران محددان','لا شيء'],1,'Exclusive هو اللي بيتطلب العنصرين محددين.'],
+];
+let qi=0,qs=0,answered=false;
+function drawQuiz(){
+  const b=$('#quizBox');
+  if(qi>=QZ.length){b.innerHTML=`<div class="card"><div class="score">${qs} من ${QZ.length}</div><p>${qs>=QZ.length*0.8?'ممتاز. جاهز تنتقل لجزء Navisworks بثقة.':qs>=QZ.length*0.55?'كويس. راجع الأسئلة اللي غلطت فيها من الفلاش كاردز.':'محتاج مراجعة. ابدأ من تبويب الشرح وارجع جرّب تاني.'}</p><button class="primary" id="qAgain">ابدأ من الأول</button></div>`;$('#qAgain').onclick=()=>{qi=0;qs=0;drawQuiz()};return}
+  const q=QZ[qi]; answered=false;
+  b.innerHTML=`<div class="card"><p class="count">سؤال ${qi+1} من ${QZ.length} · النتيجة ${qs}</p><h3 style="margin:.2em 0 .4em;font-size:21px">${q[0]}</h3>${q[1].map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}<div class="why" id="why" aria-live="polite"></div></div>`;
+  b.querySelectorAll('.opt').forEach(btn=>btn.onclick=()=>{
+    if(answered)return;answered=true;const i=+btn.dataset.i;
+    b.querySelectorAll('.opt').forEach((o,k)=>{if(k===q[2])o.classList.add('right');else if(k===i)o.classList.add('wrong')});
+    if(i===q[2])qs++;
+    $('#why').innerHTML=`<p><b>${i===q[2]?'صح.':'مش دقيق.'}</b> ${q[3]}</p><button class="primary" id="qNext">${qi===QZ.length-1?'شوف النتيجة':'السؤال التالي'}</button>`;
+    $('#qNext').onclick=()=>{qi++;drawQuiz()};
+  });
+}
+drawQuiz();
+
+/* ---------- fixes ---------- */
+const FIXES=[
+ ['Point Cloud','مفيش clashes أو قليلة جدًا مع ملفات RCP/RCS من ReCap.','إعدادات الاختبار مش مناسبة لنوع بيانات Point Cloud.','استخدم Clearance بـ Tolerance أكبر من صفر، أو Hard بـ Tolerance سالب، وشغّل الاختبار.'],
+ ['تظليل الموديل كله','النتائج بتلوّن الموديل أو سيستم MEP بالكامل بدل العنصر المتعارض.','المقالة بتربطه بخيار Composite Object Clashing.','افتح Clash Detective، تبويب Select، شيل Composite Object Clashing، وشغّل تاني.'],
+ ['Hard clash مش ظاهر','تداخل موجود وجوه الـ Tolerance بس مش في النتائج.','Hard بيكتشف بس لما مثلثات العناصر تتقاطع، أو الـ Tolerance بيستبعده.','غيّر لـ Hard (Conservative) وراجع قيمة الـ Tolerance.'],
+ ['0 clash tests created في Codigem','المعاينة بتعرض اختبار لكن الرسالة بتقول 0 clash tests created.','السبب مش مؤكد. من الصور: ممكن مجموعات مكررة بنفس الاسم، أو اسم Set فيه خطأ إملائي (ST-CLOUMN).','راجع أسماء الـ Search Sets، شيل المكرر، وتأكد إن كل Set بيرجّع عناصر قبل Create Clash Tests.'],
+];
+$('#fixes').innerHTML=FIXES.map(f=>`<div class="card"><h3 style="margin:0 0 6px;font-size:19px;color:var(--navy)">${f[0]}</h3><p style="margin:.3em 0"><b>العرض:</b> ${f[1]}</p><p style="margin:.3em 0"><b>السبب:</b> ${f[2]}</p><div class="tip"><b>الحل:</b> ${f[3]}</div></div>`).join('');
+
+/* ---------- decks ---------- */
+const A='https://claude.ai/artifact/';
+const DECKS=[
+ ['BIM Fundamentals','32 شريحة',A+'JxaoGREH5SdwwfErxs13LU',A+'HgopbwXVbyi6T8wi4SYUPm'],
+ ['Revit Work Sharing','17 شريحة',A+'StdcBQD4Cv5MU4tF8jvVte',A+'Q7WVFBfS91wN3GtebMFR8r'],
+ ['Collaboration وISO 19650','15 شريحة',A+'FwcVeeV6JY9PV865A7SuSv',A+'PpHfjm3Zn8J3U8E1UcWM7Y'],
+ ['Coordination وNavisworks Manage','عربي 91 شريحة، إنجليزي 91',A+'AgRtgxyevMhH5HwN2eMHB7',A+'VNi6n3MNtcLxBVNFX3BTbz'],
+ ['Navisworks Coordination Workflow (Part 2)','48 شريحة',A+'8UQDpY8pko2UB96hYypnNb',A+'QA25tQccBwd1AZ15Jscj7R'],
+];
+$('#deckList').innerHTML=DECKS.map(d=>`<div class="card deck"><h3 dir="auto">${d[0]}</h3><span class="count">${d[1]}</span><div class="links">${d[2]?`<a class="btn" href="${d[2]}" target="_blank" rel="noopener">عربي</a>`:''}<a class="btn" href="${d[3]}" target="_blank" rel="noopener">English</a></div></div>`).join('');
+
+/* ---------- visitors + feedback (Netlify Functions) ---------- */
+(async()=>{
+  let id=''; try{id=localStorage.getItem('bim-vid')||'';if(!id){id=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(16).slice(2)+Date.now().toString(16)).replace(/[^a-z0-9-]/gi,'').padEnd(16,'0');localStorage.setItem('bim-vid',id)}}catch(e){id=''}
+  try{const r=await fetch('/api/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id})});const d=await r.json();$('#visits').textContent=Number(d.count).toLocaleString('ar-EG')}catch(e){$('#visits').textContent='—'}
+})();
+async function loadFb(){
+  try{const r=await fetch('/api/comments');const d=await r.json();const box=$('#fbList');box.innerHTML='';
+    if(!d.comments.length){box.innerHTML='<p class="note">لسه مفيش تعليقات. كن أول واحد.</p>';return}
+    d.comments.forEach(c=>{const e=document.createElement('div');e.className='cm';const b=document.createElement('b');b.textContent=c.name;const s=document.createElement('small');s.textContent=new Date(c.t).toLocaleDateString('ar-EG');const p=document.createElement('p');p.textContent=c.text;e.append(b,s,p);box.append(e)})
+  }catch(e){$('#fbList').innerHTML='<p class="note">التعليقات مش متاحة دلوقتي.</p>'}
+}
+loadFb();
+$('#fbForm').onsubmit=async e=>{e.preventDefault();const m=$('#fbMsg');m.textContent='جارٍ الإرسال…';
+  try{const r=await fetch('/api/comments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('#fbName').value,text:$('#fbText').value,website:$('#fbWeb').value})});
+    if(!r.ok)throw 0;$('#fbText').value='';m.textContent='شكرًا، تم الإرسال.';loadFb()}catch(x){m.textContent='حصلت مشكلة، حاول تاني.'}};
+</script>
